@@ -1,8 +1,13 @@
 
+- name: uninstall arc
+  homebrew_cask:
+    name:
+      - arc
+    state: absent
+
 - name: install half decent browser - or two
   homebrew_cask:
     name:
-     - arc
      - thebrowsercompany-dia
 #     - firefox
 #     - microsoft-edge
