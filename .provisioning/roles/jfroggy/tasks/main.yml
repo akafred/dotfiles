@@ -10,3 +10,63 @@
   with_items:
     - "export OIDC_USER=$(jf config export | base64 -d | jq -r .user)"
     - "export OIDC_TOKEN=$(jf config export | base64 -d | jq -r .accessToken)"
+    - "export JFROG_USERNAME=$(jf config export | base64 -d | jq -r .user)"
+    - "export JFROG_PASSWORD=$(jf config export | base64 -d | jq -r .accessToken)"
+
+- name: Check JFrog login
+  shell: jf config show 2>/dev/null | grep -q 'telenor.jfrog.io'
+  register: jfrog_login
+  changed_when: false
+  failed_when: false
+
+- name: Warn when JFrog login is missing
+  debug:
+    msg: "Not logged in to JFrog. Run 'jf login' (server ID telenor, https://telenor.jfrog.io) and re-run the playbook."
+  when: jfrog_login.rc != 0
+
+- name: Configure JFrog for Gradle and npm
+  when: jfrog_login.rc == 0
+  block:
+    - name: Create Gradle user home
+      file:
+        path: "{{ ansible_env.GRADLE_USER_HOME | default(ansible_env.HOME + '/.gradle') }}"
+        state: directory
+        mode: 0700
+
+    - name: Read JFrog username
+      shell: jf config export | base64 -d | jq -r .user
+      register: jfrog_user
+      changed_when: false
+      no_log: true
+
+    - name: Read JFrog access token
+      shell: jf config export | base64 -d | jq -r .accessToken
+      register: jfrog_token
+      changed_when: false
+      no_log: true
+
+    - name: Set JFrog credentials in gradle.properties
+      lineinfile:
+        path: "{{ ansible_env.GRADLE_USER_HOME | default(ansible_env.HOME + '/.gradle') }}/gradle.properties"
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+        create: yes
+        mode: 0600
+      loop:
+        - { key: jfrogUsername, value: "{{ jfrog_user.stdout }}" }
+        - { key: jfrogPassword, value: "{{ jfrog_token.stdout }}" }
+      loop_control:
+        label: "{{ item.key }}"
+      no_log: true
+
+    - name: Set up npm to resolve through JFrog
+      command: jf setup npm --repo=npm
+      changed_when: true
+
+    - name: Configure JFrog Gradle wrapper
+      command: jf gradle-config --global --repo-resolve=maven --use-wrapper=true
+      changed_when: true
+
+    - name: Configure JFrog npm wrapper
+      command: jf npm-config --global --repo-resolve=npm
+      changed_when: true
