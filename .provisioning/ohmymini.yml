@@ -35,7 +35,7 @@
     - a_more_usable_ui
     - fonts
     - idea
-    #    - java-development
+    - java-development
     - dockered
     #    - kubernetes
     - os-tools
