@@ -1,15 +1,11 @@
-- name: remove Java 8
+- name: Remove Java 8, 11, 17 and 21
   homebrew_cask:
-    name: temurin@8
+    name:
+      - temurin@8
+      - temurin@11
+      - temurin@17
+      - temurin@21
     state: absent
-
-- name: install Java 17
-  homebrew_cask:
-    name: temurin@17
-
-- name: install Java 21
-  homebrew_cask:
-    name: temurin@21
 
 - name: install Java 25
   homebrew_cask:
@@ -132,11 +128,13 @@
           java -version
       }
 
-- name: set default java
+# Default to the current LTS. Use `java_use 27` for post-quantum hybrid TLS
+# (X25519MLKEM768).
+- name: Set default java
   lineinfile:
     dest: "{{ ansible_env.HOME }}/.paths_homes_etc"
     insertafter: EOF
-    line: "java_use 21"
+    line: "java_use 25"
     regexp: "^java_use"
 
 - name: "git clone tcr - test && commit || revert"
