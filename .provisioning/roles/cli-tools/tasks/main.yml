@@ -10,6 +10,21 @@
       - bat
       - ripgrep
 
+# macOS /usr/bin/curl (LibreSSL) only does classical key exchange; Homebrew's
+# curl uses OpenSSL with post-quantum hybrid TLS (X25519MLKEM768).
+- name: Install Homebrew curl
+  homebrew:
+    name: curl
+
+# curl is keg-only in Homebrew, so it must be put on PATH explicitly
+- name: Put Homebrew curl ahead of /usr/bin/curl
+  blockinfile:
+    dest: "{{ ansible_env.HOME }}/.paths_homes_etc"
+    insertafter: EOF
+    marker: "# {mark} ANSIBLE MANAGED BLOCK for homebrew-curl"
+    content: |
+             export PATH="$(brew --prefix)/opt/curl/bin:$PATH"
+
 - name: install mtr
   homebrew:
     name: mtr
