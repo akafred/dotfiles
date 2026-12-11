@@ -5,6 +5,13 @@
       - "poetry"
       - uv
 
+- name: Put unversioned python and pip on PATH
+  blockinfile:
+    dest: "{{ ansible_env.HOME }}/.paths_homes_etc"
+    insertafter: EOF
+    marker: "# {mark} ANSIBLE MANAGED BLOCK for homebrew python"
+    content: |
+             export PATH="/opt/homebrew/opt/python/libexec/bin:$PATH"
 
 - name: install anaconda
   homebrew_cask:
