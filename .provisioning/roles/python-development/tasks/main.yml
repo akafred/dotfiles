@@ -5,6 +5,10 @@
       - "poetry"
       - uv
 
+- name: Install python 3.12 needed by autojump
+  homebrew:
+    name: "python@3.12"
+
 - name: Put unversioned python and pip on PATH
   blockinfile:
     dest: "{{ ansible_env.HOME }}/.paths_homes_etc"
