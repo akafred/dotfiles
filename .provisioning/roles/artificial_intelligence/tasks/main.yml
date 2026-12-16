@@ -51,14 +51,10 @@
     sh -c "$(curl -fsSL https://chatgpt.com/codex/install.sh)"
     creates={{ ansible_env.HOME }}/.codex/packages/standalone/current/codex
 
-- name: Tap anomalyco/tap
-  homebrew_tap:
-    name: anomalyco/tap
-
 - name: Install AI tools (formulae)
   homebrew:
     name:
-      - anomalyco/tap/opencode
+      - opencode
 
 - name: add entries to .gitignore_global
   lineinfile:
