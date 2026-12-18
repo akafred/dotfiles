@@ -1,19 +1,47 @@
+- name: List installed casks
+  command: brew list --cask
+  register: installed_casks
+  changed_when: false
+
+- name: Find old Temurin casks
+  set_fact:
+    old_temurin_casks: "{{ installed_casks.stdout_lines | select('match', '^temurin@?(8|11|17|21)$') | list }}"
+
+# Installing/removing pkg-based casks needs root, and brew calls sudo itself,
+# so -K/become does not help. Ask for the password only when there is work to do.
+- name: Ask for sudo password for Temurin casks
+  pause:
+    prompt: Sudo password (to install/remove Temurin casks)
+    echo: false
+  register: sudo_prompt
+  when: >
+    sudo_password is not defined and
+    (old_temurin_casks | length > 0
+     or 'temurin@25' not in installed_casks.stdout_lines
+     or 'temurin' not in installed_casks.stdout_lines)
+
+- name: Remember sudo password
+  set_fact:
+    sudo_password: "{{ sudo_prompt.user_input }}"
+  when: sudo_prompt is not skipped
+  no_log: true
+
 - name: Remove Java 8, 11, 17 and 21
   homebrew_cask:
-    name:
-      - temurin@8
-      - temurin@11
-      - temurin@17
-      - temurin@21
+    name: "{{ old_temurin_casks }}"
     state: absent
+    sudo_password: "{{ sudo_password | default(omit) }}"
+  when: old_temurin_casks | length > 0
 
 - name: install Java 25
   homebrew_cask:
     name: temurin@25
+    sudo_password: "{{ sudo_password | default(omit) }}"
 
 - name: install Java - latest
   homebrew_cask:
     name: temurin
+    sudo_password: "{{ sudo_password | default(omit) }}"
 
 - name: install Javas
   homebrew:
