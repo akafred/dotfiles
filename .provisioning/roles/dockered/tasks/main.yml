@@ -13,8 +13,15 @@
       - docker-compose
   register: colima_install
 
+- name: check if requests is available in ansible python
+  command: "{{ ansible_python_interpreter }} -c 'import requests'"
+  register: ansible_python_requests
+  changed_when: false
+  failed_when: false
+
 - name: install pip requests in ansible python for ansible docker stuff to work
-  command: "{{ansible_python_interpreter}} -m pip install requests --break-system-packages"
+  command: "{{ ansible_python_interpreter }} -m pip install requests --break-system-packages"
+  when: ansible_python_requests.rc != 0
 
 - file:
     path: "{{ ansible_env.HOME }}/.docker/cli-plugins"
